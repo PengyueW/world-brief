@@ -20,9 +20,17 @@ ANCHOR_RE = re.compile(r"<a[^>]*>(.*?)</a>", re.S | re.I)
 WS_RE = re.compile(r"\s+")
 
 URL_RE = re.compile(r"https?://\S+")
+_BOILER_LOWER = (r"read more|continue reading|read the full story|the post .{0,80} appeared first on|"
+                 r"this article .{0,60}|click here|subscribe|share this|follow us on")
+_BOILER_CAPS = (r"Read more|Continue reading|Read the full story|The post .{0,80} appeared first on|"
+                r"This article .{0,60}|Click here|Subscribe|Share this|Follow us on")
+# Footer boilerplate only counts when it starts a segment: at the start of the text or after
+# sentence-ending punctuation / an ellipsis / a closing bracket (any case), or capitalised
+# ("... Read more"). A lowercase mid-sentence "subscribe to alerts" or "this article of the
+# treaty" is real content and must not truncate the summary.
 BOILER_RE = re.compile(
-    r"\s*(read more|continue reading|read the full story|the post .{0,80} appeared first on|"
-    r"this article .{0,60}|click here|subscribe|share this|follow us on)\b.*$", re.I | re.S)
+    r"(?:(?:^|(?<=[.!?\u2026\]\u00bb]))\s*(?:" + _BOILER_LOWER + r")|\s+(?-i:" + _BOILER_CAPS + r"))\b.*$",
+    re.I | re.S)
 
 def clean_text(s: str, limit: int = 1200) -> str:
     if not s:
